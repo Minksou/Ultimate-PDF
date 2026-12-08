@@ -8,7 +8,13 @@ export type PdfDoc = pdfjs.PDFDocumentProxy;
 
 /** Ouvre un PDF avec pdf.js. Les octets sont copiés car pdf.js transfère le buffer au worker. */
 export async function openPdf(bytes: Uint8Array): Promise<PdfDoc> {
-  return pdfjs.getDocument({ data: bytes.slice() }).promise;
+  return pdfjs.getDocument({
+    data: bytes.slice(),
+    // Garde le vrai nom des polices (ex. « Times-Bold ») pour la conversion Word
+    fontExtraProperties: true,
+    // Pas de formulaires XFA (contenu dynamique) : seulement l'affichage des pages
+    enableXfa: false,
+  }).promise;
 }
 
 /** Dessine une page dans un canvas et renvoie une image (data URL). */

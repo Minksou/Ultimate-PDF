@@ -248,13 +248,38 @@ export async function pdfToDocxLayout(bytes: Uint8Array, options: LayoutOptions 
     // 2. texte avec position, police et couleur
     const content = await page.getTextContent();
     const items: Item[] = [];
+    let rotatedCopied = false;
     for (const raw of content.items) {
       if (!('str' in raw)) continue;
       const it = raw as TextItem;
       if (!it.str || !it.str.trim()) continue;
       const t = it.transform;
-      const [x, base] = vp1.convertToViewportPoint(t[4], t[5]);
       const size = Math.hypot(t[2], t[3]) || it.height || 10;
+      // Matrice du texte dans le repère de la page affichée (tient compte de /Rotate)
+      const m = pdfjs.Util.transform(vp1.transform, t);
+      const horizontal = m[0] > 0 && Math.abs(m[1]) < Math.abs(m[0]) * 0.02;
+      if (!horizontal) {
+        // Texte tourné (vertical, à l'envers…) : un cadre Word ne sait pas le tourner.
+        // On recopie ses pixels du rendu complet vers le fond, pour qu'il reste à l'identique.
+        const n = Math.hypot(m[0], m[1]) || 1;
+        const u = [m[0] / n, m[1] / n];
+        const nu = Math.hypot(m[2], m[3]) || 1;
+        const up = [m[2] / nu, m[3] / nu];
+        const pts = [
+          [m[4] - up[0] * size * 0.3, m[5] - up[1] * size * 0.3],
+          [m[4] + up[0] * size * 1.1, m[5] + up[1] * size * 1.1],
+        ].flatMap(([x, y]) => [[x, y], [x + u[0] * it.width, y + u[1] * it.width]]);
+        const xs = pts.map((q) => q[0] * BG_SCALE);
+        const ys = pts.map((q) => q[1] * BG_SCALE);
+        const x0 = Math.floor(Math.min(...xs)) - 2, y0 = Math.floor(Math.min(...ys)) - 2;
+        const w = Math.ceil(Math.max(...xs)) + 2 - x0, h = Math.ceil(Math.max(...ys)) + 2 - y0;
+        if (w > 0 && h > 0) {
+          bg.ctx.drawImage(full.c, x0, y0, w, h, x0, y0, w, h);
+          rotatedCopied = true;
+        }
+        continue;
+      }
+      const [x, base] = [m[4], m[5]];
       const color = sampleColor(fullData, bgData, x * BG_SCALE, (base - size * 0.8) * BG_SCALE, (x + it.width) * BG_SCALE, (base + size * 0.15) * BG_SCALE);
       items.push({ str: it.str, x, base, w: it.width, size, info: fontInfo(page, it.fontName, content.styles[it.fontName]?.fontFamily), color });
     }
@@ -262,7 +287,12 @@ export async function pdfToDocxLayout(bytes: Uint8Array, options: LayoutOptions 
     const visible = items.filter((i) => i.color !== null);
 
     const children: Paragraph[] = [];
-    if (!isBlank(bgData)) {
+    for (const seg of segments(visible)) {
+      const p = segmentToParagraph(seg);
+      if (p) children.push(p);
+    }
+    // Image de fond ancrée dans le DERNIER paragraphe de la page (sinon LibreOffice décale le texte d'une page)
+    if (rotatedCopied || !isBlank(bgData)) {
       children.push(
         new Paragraph({
           children: [
@@ -280,10 +310,6 @@ export async function pdfToDocxLayout(bytes: Uint8Array, options: LayoutOptions 
           ],
         }),
       );
-    }
-    for (const seg of segments(visible)) {
-      const p = segmentToParagraph(seg);
-      if (p) children.push(p);
     }
     if (!children.length) children.push(new Paragraph(''));
 
