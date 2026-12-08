@@ -56,6 +56,23 @@ async function saveInDesktopApp(blob: Blob, filename: string) {
   if (!path) return; // annulé
   const bytes = new Uint8Array(await blob.arrayBuffer());
   await invoke('save_file', bytes, { headers: { path: encodeURIComponent(path) } });
+  // Prévient l'interface pour afficher « Fichier enregistré » avec Ouvrir / Afficher dans le dossier
+  window.dispatchEvent(new CustomEvent<SavedFile>('file-saved', { detail: { path, name: path.split(/[\\/]/).pop() ?? filename } }));
+}
+
+export interface SavedFile {
+  path: string;
+  name: string;
+}
+
+export async function openSaved(path: string) {
+  const { invoke } = await import('@tauri-apps/api/core');
+  await invoke('open_saved', { path });
+}
+
+export async function revealSaved(path: string) {
+  const { invoke } = await import('@tauri-apps/api/core');
+  await invoke('reveal_saved', { path });
 }
 
 export async function downloadBlob(data: Blob | Uint8Array, filename: string, mime = 'application/pdf') {
