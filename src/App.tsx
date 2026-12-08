@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { UpdateBanner } from './components/UpdateBanner';
 
 // Chaque outil est chargé à la demande pour que l'accueil s'affiche vite
 const MergeTool = lazy(() => import('./tools/MergeTool').then((m) => ({ default: m.MergeTool })));
@@ -90,6 +91,7 @@ export function App() {
           ))}
         </nav>
       </header>
+      <UpdateBanner />
       <main key={route}>
         <Suspense fallback={<p className="empty">Chargement…</p>}>{page}</Suspense>
       </main>

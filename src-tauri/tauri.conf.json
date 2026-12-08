@@ -48,6 +48,18 @@
       "webviewInstallMode": {
         "type": "embedBootstrapper"
       }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc2M0Q2Qjk5MUIyOTg1MzcKUldRM2hTa2JtV3M5ZHB3ZEJJcDNPc1EvbEZxUHN4ZXhnU25oZ29uQXFqbU11cTZFcnNaNStPTFAK",
+      "endpoints": [
+        "https://github.com/Minksou/Ultimate-PDF/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }
