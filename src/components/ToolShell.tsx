@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Dropzone } from './Dropzone';
-import { downloadBlob, formatSize } from '../lib/files';
+import { downloadBlob, formatSize, isImage } from '../lib/files';
 import { tr } from '../lib/i18n';
 
 export interface ToolResult {
@@ -21,10 +21,12 @@ interface Props {
   note?: ReactNode;
   /** Unité affichée dans la barre de progression. */
   unit?: string;
+  /** Fichiers acceptés (PDF par défaut). */
+  kind?: 'pdf' | 'both';
 }
 
 /** Cadre commun des outils qui prennent un seul PDF et rendent un fichier. */
-export function ToolShell({ title, lead, actionLabel, busyLabel, options, run, note, unit }: Props) {
+export function ToolShell({ title, lead, actionLabel, busyLabel, options, run, note, unit, kind = 'pdf' }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -60,11 +62,11 @@ export function ToolShell({ title, lead, actionLabel, busyLabel, options, run, n
       <h1>{title}</h1>
       <p className="lead">{lead}</p>
       {!file ? (
-        <Dropzone onFiles={(f) => { setFile(f[0]); setResult(null); setError(null); }} />
+        <Dropzone kind={kind} onFiles={(f) => { setFile(f[0]); setResult(null); setError(null); }} />
       ) : (
         <div className="card">
           <div className="file-row">
-            <span className="file-icon">PDF</span>
+            <span className="file-icon">{isImage(file) ? (file.name.split('.').pop() ?? 'IMG').toUpperCase().slice(0, 4) : 'PDF'}</span>
             <div className="file-info">
               <div className="file-name">{file.name}</div>
               <div className="muted small">{formatSize(file.size)}</div>

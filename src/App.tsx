@@ -3,6 +3,7 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { LangSwitcher } from './components/LangSwitcher';
 import { SavedToast } from './components/SavedToast';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
+import { LockIcon, MaskIcon, PayslipIcon, PeopleIcon, PenIcon, ShieldIcon, StackIcon } from './components/Icons';
 
 // Chaque outil est chargé à la demande pour que l'accueil s'affiche vite
 const MergeTool = lazy(() => import('./tools/MergeTool').then((m) => ({ default: m.MergeTool })));
@@ -13,6 +14,11 @@ const ImagesToPdfTool = lazy(() => import('./tools/ImagesToPdfTool').then((m) =>
 const PdfToImagesTool = lazy(() => import('./tools/PdfToImagesTool').then((m) => ({ default: m.PdfToImagesTool })));
 const RotateTool = lazy(() => import('./tools/RotateTool').then((m) => ({ default: m.RotateTool })));
 const NumbersTool = lazy(() => import('./tools/NumbersTool').then((m) => ({ default: m.NumbersTool })));
+const PayslipTool = lazy(() => import('./tools/PayslipTool').then((m) => ({ default: m.PayslipTool })));
+const SignTool = lazy(() => import('./tools/SignTool').then((m) => ({ default: m.SignTool })));
+const RedactTool = lazy(() => import('./tools/RedactTool').then((m) => ({ default: m.RedactTool })));
+const ExhibitsTool = lazy(() => import('./tools/ExhibitsTool').then((m) => ({ default: m.ExhibitsTool })));
+const ProtectTool = lazy(() => import('./tools/ProtectTool').then((m) => ({ default: m.ProtectTool })));
 const WatermarkTool = lazy(() => import('./tools/WatermarkTool').then((m) => ({ default: m.WatermarkTool })));
 
 interface ToolInfo {
@@ -34,10 +40,29 @@ const getTools = (): ToolInfo[] => [
   { path: 'pdf-en-images', title: tr('PDF en images', 'PDF to images'), short: tr('PDF → Images', 'PDF → Images'), description: tr('Transformez chaque page en image JPG ou PNG.', 'Turn every page into a JPG or PNG image.'), icon: '◩', color: '#d6447f' },
   { path: 'pivoter', title: tr('Pivoter PDF', 'Rotate PDF'), short: tr('Pivoter', 'Rotate'), description: tr('Tournez toutes les pages ou seulement celles à l’envers.', 'Rotate all pages or only the upside-down ones.'), icon: '⟳', color: '#8e44d6' },
   { path: 'numeroter', title: tr('Numéroter les pages', 'Add page numbers'), short: tr('Numéroter', 'Numbers'), description: tr('Ajoutez des numéros de page où vous voulez.', 'Add page numbers wherever you want.'), icon: '#', color: '#13a3a3' },
-  { path: 'filigrane', title: tr('Filigrane', 'Watermark'), description: tr('Écrivez « CONFIDENTIEL » ou un autre texte sur chaque page.', 'Write "CONFIDENTIAL" or another text on every page.'), icon: '≋', color: '#6b7a8f' },
+  { path: 'filigrane', title: tr('Filigrane', 'Watermark'), description: tr('Écrivez « CONFIDENTIEL » ou un autre texte sur un PDF ou une photo (JPG, PNG).', 'Write "CONFIDENTIAL" or another text on a PDF or a photo (JPG, PNG).'), icon: '≋', color: '#6b7a8f' },
 ];
 
-const getSoon = () => [tr('Signer un PDF', 'Sign PDF'), tr('Protéger un PDF', 'Protect PDF')];
+const getSoon = (): string[] => [];
+
+/** Nom affiché de l'application (le logiciel lui-même s'appelle Ultimate PDF). */
+export const brand = () => tr('RH Ultimate PDF', 'HR Ultimate PDF');
+
+interface HrTool {
+  path?: string;
+  title: string;
+  description: string;
+  Icon: (p: { size?: number }) => React.JSX.Element;
+  short?: string;
+}
+
+const getHrTools = (): HrTool[] => [
+  { path: 'bulletins-de-paie', title: tr('Bulletins de paie par salarié', 'Payslips per employee'), short: tr('Bulletins', 'Payslips'), description: tr('Découpez le PDF de paie en un fichier par salarié, nommé automatiquement, avec mot de passe si besoin.', 'Split the payroll PDF into one file per employee, named automatically, with a password if needed.'), Icon: PayslipIcon },
+  { path: 'caviarder', title: tr('Caviarder un document', 'Redact a document'), short: tr('Caviarder', 'Redact'), description: tr('Noircissez définitivement noms, salaires, n° de sécu… avant de transmettre un dossier (prud’hommes, demande RGPD, CV anonyme).', 'Permanently black out names, salaries, ID numbers… before sharing a file (tribunal, GDPR request, anonymous CV).'), Icon: MaskIcon },
+  { path: 'bordereau', title: tr('Bordereau de pièces', 'Exhibit list'), short: tr('Bordereau', 'Exhibits'), description: tr('Numérotez vos pièces (« Pièce n° 1, 2… ») et générez le bordereau pour un contentieux ou un contrôle.', 'Number your exhibits ("Exhibit 1, 2…") and generate the list for a dispute or an audit.'), Icon: StackIcon },
+  { path: 'signer', title: tr('Signer un PDF', 'Sign a PDF'), short: tr('Signer', 'Sign'), description: tr('Dessinez, écrivez ou importez votre signature et placez-la sur un contrat, un avenant, une attestation…', 'Draw, type or import your signature and place it on a contract, amendment, certificate…'), Icon: PenIcon },
+  { path: 'proteger', title: tr('Protéger par mot de passe', 'Password-protect'), short: tr('Protéger', 'Protect'), description: tr('Verrouillez un document confidentiel avec un mot de passe (chiffrement AES-256).', 'Lock a confidential document with a password (AES-256 encryption).'), Icon: LockIcon },
+];
 
 function useRoute() {
   const get = () => window.location.hash.replace(/^#\/?/, '');
@@ -56,13 +81,43 @@ function useRoute() {
 function Home() {
   return (
     <section className="home">
-      <h1>{tr('Tous vos outils PDF, gratuits', 'All your PDF tools, for free')}</h1>
-      <p className="lead">
-        {tr(
-          'Fusionnez, divisez, compressez et convertissez vos PDF en quelques clics. Sans inscription, et sans envoyer vos fichiers sur un serveur.',
-          'Merge, split, compress and convert your PDFs in a few clicks. No sign-up, and your files are never sent to a server.',
+      <div className="hero">
+        <span className="hero-tag"><PeopleIcon size={16} /> {tr('Pensé pour les ressources humaines', 'Built for human resources')}</span>
+        <h1>{tr('La boîte à outils PDF des RH', 'The PDF toolbox for HR')}</h1>
+        <p className="lead">
+          {tr(
+            'Contrats, CV, dossiers de contentieux, demandes RGPD : préparez vos documents RH en quelques clics. Les données de vos salariés ne quittent jamais votre ordinateur.',
+            'Contracts, CVs, dispute files, GDPR requests: prepare your HR documents in a few clicks. Your employees’ data never leaves your computer.',
+          )}
+        </p>
+        <ul className="trust">
+          <li><ShieldIcon /> {tr('100 % hors ligne', '100% offline')}</li>
+          <li><ShieldIcon /> {tr('Aucune donnée envoyée', 'No data sent anywhere')}</li>
+          <li><ShieldIcon /> {tr('Pensé pour le RGPD', 'Designed with GDPR in mind')}</li>
+        </ul>
+      </div>
+
+      <h2 className="section-title">{tr('Espace RH', 'HR space')}</h2>
+      <div className="tool-cards hr-cards">
+        {getHrTools().map((t) =>
+          t.path ? (
+            <a key={t.title} className="tool-card hr" href={`#/${t.path}`}>
+              <span className="tool-icon hr-icon"><t.Icon /></span>
+              <h2>{t.title}</h2>
+              <p>{t.description}</p>
+            </a>
+          ) : (
+            <div key={t.title} className="tool-card hr soon">
+              <span className="tool-icon hr-icon"><t.Icon /></span>
+              <h2>{t.title}</h2>
+              <p>{t.description}</p>
+              <span className="soon-pill">{tr('Bientôt', 'Coming soon')}</span>
+            </div>
+          ),
         )}
-      </p>
+      </div>
+
+      <h2 className="section-title">{tr('Outils PDF', 'PDF tools')}</h2>
       <div className="tool-cards">
         {getTools().map((t) => (
           <a key={t.path} className="tool-card" href={`#/${t.path}`}>
@@ -83,6 +138,37 @@ function Home() {
   );
 }
 
+function PdfMenu({ route }: { route: string }) {
+  const [open, setOpen] = useState(false);
+  const tools = getTools();
+  const current = tools.find((t) => t.path === route);
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [open]);
+  return (
+    <div className="menu">
+      <button type="button" className={`menu-btn${current ? ' active' : ''}`} aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}>
+        {current ? current.short ?? current.title : tr('Outils PDF', 'PDF tools')} <span className="lang-caret">▾</span>
+      </button>
+      {open && (
+        <ul className="menu-list" role="menu">
+          {tools.map((t) => (
+            <li key={t.path} role="none">
+              <a role="menuitem" href={`#/${t.path}`} className={route === t.path ? 'active' : ''} onClick={() => setOpen(false)}>
+                <span className="menu-icon" style={{ background: t.color }}>{t.icon}</span>
+                {t.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function App() {
   const route = useRoute();
   const [lang, setLangState] = useState<Lang>(getLang());
@@ -90,6 +176,9 @@ export function App() {
     storeLang(l);
     setLangState(l);
   };
+  useEffect(() => {
+    document.title = brand();
+  }, [lang]);
   let page;
   switch (route) {
     case 'fusionner':
@@ -119,6 +208,21 @@ export function App() {
     case 'filigrane':
       page = <WatermarkTool />;
       break;
+    case 'bulletins-de-paie':
+      page = <PayslipTool />;
+      break;
+    case 'signer':
+      page = <SignTool />;
+      break;
+    case 'caviarder':
+      page = <RedactTool />;
+      break;
+    case 'bordereau':
+      page = <ExhibitsTool />;
+      break;
+    case 'proteger':
+      page = <ProtectTool />;
+      break;
     default:
       page = <Home />;
   }
@@ -126,14 +230,19 @@ export function App() {
     <>
       <header className="topbar">
         <a href="#/" className="logo">
-          <span className="logo-mark">PDF</span> Ultimate PDF
+          <span className="logo-mark"><PeopleIcon size={20} /></span>
+          <span className="logo-text">
+            <span className="logo-hr">{tr('RH', 'HR')}</span> Ultimate PDF
+          </span>
         </a>
         <nav>
-          {getTools().map((t) => (
-            <a key={t.path} href={`#/${t.path}`} className={route === t.path ? 'active' : ''}>
-              {t.short ?? t.title}
+          <a href="#/" className={route === '' ? 'active' : ''}>{tr('Accueil', 'Home')}</a>
+          {getHrTools().filter((t) => t.path).map((t) => (
+            <a key={t.path} href={`#/${t.path}`} className={`nav-hr${route === t.path ? ' active' : ''}`}>
+              <t.Icon size={16} /> {t.short ?? t.title}
             </a>
           ))}
+          <PdfMenu route={route} />
         </nav>
         <LangSwitcher lang={lang} onChange={changeLang} />
       </header>
@@ -144,8 +253,8 @@ export function App() {
       <SavedToast />
       <footer className="footer">
         {tr(
-          'Ultimate PDF · gratuit et open source · vos fichiers restent sur votre appareil',
-          'Ultimate PDF · free and open source · your files stay on your device',
+          `${brand()} · gratuit et open source · les données de vos salariés restent sur votre appareil`,
+          `${brand()} · free and open source · your employees’ data stays on your device`,
         )}
       </footer>
     </>
