@@ -48,3 +48,13 @@ dans le dépôt. Il fonctionne aussi tel quel sur Netlify, Vercel ou Cloudflare 
 - PDF en Word : les tableaux, les mises en page sur plusieurs colonnes et les images au milieu du texte
   ne sont pas encore reconstruits. Pas de reconnaissance de caractères (OCR) pour les scans.
 - Les PDF protégés par mot de passe ne sont pas pris en charge.
+
+## Application Windows (.exe)
+
+Le même code est aussi emballé en application de bureau avec [Tauri](https://tauri.app) (dossier `src-tauri/`).
+Elle fonctionne entièrement hors ligne.
+
+- Chaque push construit l'installateur sur GitHub : onglet **Actions → Application Windows**, puis l'artefact
+  **Ultimate-PDF-Windows** en bas de la page du run.
+- En local (Windows, avec [Rust](https://rustup.rs) installé) : `npm run app:dev` pour tester, `npm run app:build`
+  pour produire l'installateur dans `src-tauri/target/release/bundle/nsis/`.

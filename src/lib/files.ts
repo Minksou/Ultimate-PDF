@@ -43,8 +43,23 @@ function getHostDownloads() {
   return hostDownloads;
 }
 
+/** Vrai dans l'application de bureau (Tauri). */
+export const isDesktopApp = () => '__TAURI_INTERNALS__' in window;
+
+/** Application de bureau : boîte « Enregistrer sous » de Windows puis écriture du fichier. */
+async function saveInDesktopApp(blob: Blob, filename: string) {
+  const [{ save }, { invoke }] = await Promise.all([import('@tauri-apps/plugin-dialog'), import('@tauri-apps/api/core')]);
+  const ext = filename.split('.').pop() ?? '';
+  const names: Record<string, string> = { pdf: 'Document PDF', docx: 'Document Word', zip: 'Archive ZIP' };
+  const path = await save({ defaultPath: filename, filters: [{ name: names[ext] ?? ext.toUpperCase(), extensions: [ext] }] });
+  if (!path) return; // annulé
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  await invoke('save_file', bytes, { headers: { path: encodeURIComponent(path) } });
+}
+
 export async function downloadBlob(data: Blob | Uint8Array, filename: string, mime = 'application/pdf') {
   const blob = data instanceof Blob ? data : new Blob([data as BlobPart], { type: mime });
+  if (isDesktopApp()) return saveInDesktopApp(blob, filename);
   const host = await getHostDownloads();
   if (host) {
     try {
