@@ -70,3 +70,13 @@ export function ShieldIcon({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
+
+export function PenIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" {...base}>
+      <path d="M15.5 4.5l4 4L9 19l-5 1 1-5z" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M3 22c3-1.5 5-1.5 7 0s4 1.5 7 0" />
+    </svg>
+  );
+}

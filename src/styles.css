@@ -209,7 +209,7 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
 .tool-cards + .section-title { margin-top: 2.5rem; }
 .tool-card.hr { position: relative; border-color: #e3e1fb; background: linear-gradient(180deg, #fff 0%, #fbfaff 100%); }
 .hr-icon { background: linear-gradient(135deg, var(--red), #7c6cf0); }
-.tool-card.hr:nth-child(2) .hr-icon { background: linear-gradient(135deg, var(--accent), #ff9f7f); }
+.tool-card.hr:nth-child(even) .hr-icon { background: linear-gradient(135deg, var(--accent), #ff9f7f); }
 .soon-pill { position: absolute; top: 1rem; right: 1rem; background: var(--soft); color: var(--red); font-size: .75rem; font-weight: 700; padding: .2rem .55rem; border-radius: 999px; }
 .tool-badge { display: inline-flex; align-items: center; gap: .4rem; background: var(--soft); color: var(--red); font-weight: 700; font-size: .85rem; padding: .3rem .7rem; border-radius: 999px; margin-bottom: .75rem; }
 .step { display: flex; gap: .75rem; align-items: flex-start; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: .75rem 1rem; margin-bottom: 1rem; max-width: 640px; }
@@ -249,3 +249,24 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
 .piece-file { padding-left: .45rem; }
 .piece-actions { white-space: nowrap; text-align: right; }
 .icon-btn:disabled { opacity: .3; cursor: default; }
+.sig-maker { display: flex; flex-direction: column; gap: .6rem; font-weight: 400; }
+.pad-wrap { position: relative; }
+.pad { width: 100%; aspect-ratio: 8 / 3; background: #fff; border: 2px dashed #c9cdd8; border-radius: 10px; touch-action: none; cursor: crosshair; display: block; }
+.pad-line { position: absolute; left: 10%; right: 10%; bottom: 24%; border-bottom: 1px solid #dde0ea; pointer-events: none; }
+.pad-clear { position: absolute; top: 2px; right: 2px; font-size: .8rem; padding: .2rem .5rem; }
+.sig-name { font: inherit; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: 8px; }
+.font-choices { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.font-choices button { background: #fff; border: 2px solid var(--border); border-radius: 8px; padding: .5rem; font-size: 1.35rem; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.font-choices button.active { border-color: var(--red); }
+.sig-ready { display: flex; align-items: center; gap: .5rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: .5rem; }
+.sig-ready img { max-height: 60px; max-width: 200px; flex: 1; object-fit: contain; }
+.sign-layer { position: absolute; inset: 0; touch-action: none; }
+.sign-layer.placing { cursor: copy; }
+.placed { position: absolute; border: 1.5px dashed transparent; cursor: move; }
+.placed:hover, .placed.selected { border-color: var(--red); background: rgba(79, 70, 229, .05); }
+.placed img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.placed-text { display: block; white-space: nowrap; line-height: 1; font-family: Helvetica, Arial, sans-serif; pointer-events: none; }
+.handle { position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; background: var(--red); border-radius: 3px; cursor: nwse-resize; display: none; }
+.placed-remove { position: absolute; top: -11px; right: -11px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(31, 35, 48, .85); color: #fff; font-size: .7rem; cursor: pointer; display: none; }
+.placed:hover .handle, .placed.selected .handle, .placed:hover .placed-remove, .placed.selected .placed-remove { display: block; }
+.field label.btn { text-align: center; font-weight: 600; }
