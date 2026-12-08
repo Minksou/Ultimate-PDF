@@ -48,3 +48,22 @@ dans le dépôt. Il fonctionne aussi tel quel sur Netlify, Vercel ou Cloudflare 
 - PDF en Word : les tableaux, les mises en page sur plusieurs colonnes et les images au milieu du texte
   ne sont pas encore reconstruits. Pas de reconnaissance de caractères (OCR) pour les scans.
 - Les PDF protégés par mot de passe ne sont pas pris en charge.
+
+## Application Windows (.exe)
+
+Le même code est aussi emballé en application de bureau avec [Tauri](https://tauri.app) (dossier `src-tauri/`).
+Elle fonctionne entièrement hors ligne et **se met à jour toute seule** : au démarrage, elle regarde la dernière
+version publiée sur GitHub et propose de l'installer.
+
+**Télécharger** : page [Releases](https://github.com/Minksou/Ultimate-PDF/releases/latest), fichier `…_x64-setup.exe`.
+
+**Publier une nouvelle version** : onglet **Actions → Publier une version → Run workflow**, saisir un numéro plus
+grand que le précédent (ex. `0.2.0`). Le workflow construit l'installateur, le signe et crée la version GitHub ;
+les applications installées la proposent à leur prochain lancement.
+
+La signature des mises à jour utilise une clé privée rangée dans le secret `TAURI_SIGNING_PRIVATE_KEY` du dépôt
+(la clé publique correspondante est dans `src-tauri/tauri.conf.json`). Ne la perdez pas : sans elle, les
+applications déjà installées ne pourront plus se mettre à jour.
+
+En local (Windows, avec [Rust](https://rustup.rs) installé) : `npm run app:dev` pour tester, `npm run app:build`
+pour produire l'installateur.

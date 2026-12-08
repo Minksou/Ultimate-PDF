@@ -28,8 +28,47 @@ export function baseName(name: string) {
   return name.replace(/\.pdf$/i, '');
 }
 
-export function downloadBlob(data: Blob | Uint8Array, filename: string, mime = 'application/pdf') {
+type DownloadsApi = { save(req: { filename: string; data: Blob }): Promise<unknown> };
+type ClaudeHost = { use(name: string): Promise<unknown> };
+
+/**
+ * Quand le site tourne dans une page Claude (artifact), le téléchargement
+ * direct est bloqué : on passe par la capacité « downloads » de l'hôte.
+ */
+let hostDownloads: Promise<DownloadsApi | null> | null = null;
+function getHostDownloads() {
+  const host = (window as unknown as { claude?: ClaudeHost }).claude;
+  if (!host?.use) return Promise.resolve(null);
+  hostDownloads ??= host.use('downloads').then((d) => (d as DownloadsApi) ?? null, () => null);
+  return hostDownloads;
+}
+
+/** Vrai dans l'application de bureau (Tauri). */
+export const isDesktopApp = () => '__TAURI_INTERNALS__' in window;
+
+/** Application de bureau : boîte « Enregistrer sous » de Windows puis écriture du fichier. */
+async function saveInDesktopApp(blob: Blob, filename: string) {
+  const [{ save }, { invoke }] = await Promise.all([import('@tauri-apps/plugin-dialog'), import('@tauri-apps/api/core')]);
+  const ext = filename.split('.').pop() ?? '';
+  const names: Record<string, string> = { pdf: 'Document PDF', docx: 'Document Word', zip: 'Archive ZIP' };
+  const path = await save({ defaultPath: filename, filters: [{ name: names[ext] ?? ext.toUpperCase(), extensions: [ext] }] });
+  if (!path) return; // annulé
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  await invoke('save_file', bytes, { headers: { path: encodeURIComponent(path) } });
+}
+
+export async function downloadBlob(data: Blob | Uint8Array, filename: string, mime = 'application/pdf') {
   const blob = data instanceof Blob ? data : new Blob([data as BlobPart], { type: mime });
+  if (isDesktopApp()) return saveInDesktopApp(blob, filename);
+  const host = await getHostDownloads();
+  if (host) {
+    try {
+      await host.save({ filename, data: blob });
+    } catch {
+      /* refusé par l'utilisateur : rien à faire */
+    }
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -44,7 +83,7 @@ export async function downloadZip(files: { name: string; bytes: Uint8Array }[], 
   const zip = new JSZip();
   for (const f of files) zip.file(f.name, f.bytes);
   const blob = await zip.generateAsync({ type: 'blob' });
-  downloadBlob(blob, zipName, 'application/zip');
+  await downloadBlob(blob, zipName, 'application/zip');
 }
 
 export function formatSize(bytes: number) {

@@ -62,13 +62,13 @@ function cleanFontName(raw: string): string {
   return name.trim();
 }
 
-interface FontInfo {
+export interface FontInfo {
   family: string;
   bold: boolean;
   italic: boolean;
 }
 
-function fontInfo(page: Awaited<ReturnType<PdfDoc['getPage']>>, fontId: string, fallbackFamily?: string): FontInfo {
+export function fontInfo(page: Awaited<ReturnType<PdfDoc['getPage']>>, fontId: string, fallbackFamily?: string): FontInfo {
   let raw = '';
   let bold = false;
   let italic = false;
