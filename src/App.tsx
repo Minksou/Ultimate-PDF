@@ -3,7 +3,7 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { LangSwitcher } from './components/LangSwitcher';
 import { SavedToast } from './components/SavedToast';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
-import { FolderIcon, LockIcon, MaskIcon, PayslipIcon, PeopleIcon, ShieldIcon, StackIcon } from './components/Icons';
+import { LockIcon, MaskIcon, PeopleIcon, ShieldIcon, StackIcon } from './components/Icons';
 
 // Chaque outil est chargé à la demande pour que l'accueil s'affiche vite
 const MergeTool = lazy(() => import('./tools/MergeTool').then((m) => ({ default: m.MergeTool })));
@@ -14,7 +14,8 @@ const ImagesToPdfTool = lazy(() => import('./tools/ImagesToPdfTool').then((m) =>
 const PdfToImagesTool = lazy(() => import('./tools/PdfToImagesTool').then((m) => ({ default: m.PdfToImagesTool })));
 const RotateTool = lazy(() => import('./tools/RotateTool').then((m) => ({ default: m.RotateTool })));
 const NumbersTool = lazy(() => import('./tools/NumbersTool').then((m) => ({ default: m.NumbersTool })));
-const PayslipTool = lazy(() => import('./tools/PayslipTool').then((m) => ({ default: m.PayslipTool })));
+const RedactTool = lazy(() => import('./tools/RedactTool').then((m) => ({ default: m.RedactTool })));
+const ExhibitsTool = lazy(() => import('./tools/ExhibitsTool').then((m) => ({ default: m.ExhibitsTool })));
 const ProtectTool = lazy(() => import('./tools/ProtectTool').then((m) => ({ default: m.ProtectTool })));
 const WatermarkTool = lazy(() => import('./tools/WatermarkTool').then((m) => ({ default: m.WatermarkTool })));
 
@@ -54,11 +55,9 @@ interface HrTool {
 }
 
 const getHrTools = (): HrTool[] => [
-  { path: 'bulletins-de-paie', title: tr('Bulletins de paie par salarié', 'Payslips per employee'), short: tr('Bulletins de paie', 'Payslips'), description: tr('Découpez le PDF de paie en un fichier par salarié, nommé automatiquement, avec mot de passe si besoin.', 'Split the payroll PDF into one file per employee, named automatically, with a password if needed.'), Icon: PayslipIcon },
+  { path: 'caviarder', title: tr('Caviarder un document', 'Redact a document'), short: tr('Caviarder', 'Redact'), description: tr('Noircissez définitivement noms, salaires, n° de sécu… avant de transmettre un dossier (prud’hommes, demande RGPD, CV anonyme).', 'Permanently black out names, salaries, ID numbers… before sharing a file (tribunal, GDPR request, anonymous CV).'), Icon: MaskIcon },
+  { path: 'bordereau', title: tr('Bordereau de pièces', 'Exhibit list'), short: tr('Bordereau', 'Exhibits'), description: tr('Numérotez vos pièces (« Pièce n° 1, 2… ») et générez le bordereau pour un contentieux ou un contrôle.', 'Number your exhibits ("Exhibit 1, 2…") and generate the list for a dispute or an audit.'), Icon: StackIcon },
   { path: 'proteger', title: tr('Protéger par mot de passe', 'Password-protect'), short: tr('Protéger', 'Protect'), description: tr('Verrouillez un document confidentiel avec un mot de passe (chiffrement AES-256).', 'Lock a confidential document with a password (AES-256 encryption).'), Icon: LockIcon },
-  { title: tr('Anonymiser un CV', 'Anonymise a CV'), description: tr('Noircissez définitivement nom, adresse, photo…', 'Permanently black out name, address, photo…'), Icon: MaskIcon },
-  { title: tr('Documents en série', 'Batch documents'), description: tr('Attestations et certificats depuis un modèle et un tableau Excel.', 'Certificates and letters from a template and an Excel sheet.'), Icon: StackIcon },
-  { title: tr('Dossier salarié', 'Employee file'), description: tr('Contrat, avenants, pièces : un seul PDF rangé avec sommaire.', 'Contract, amendments, documents: one tidy PDF with a contents page.'), Icon: FolderIcon },
 ];
 
 function useRoute() {
@@ -83,8 +82,8 @@ function Home() {
         <h1>{tr('La boîte à outils PDF des RH', 'The PDF toolbox for HR')}</h1>
         <p className="lead">
           {tr(
-            'Bulletins de paie, contrats, CV, attestations : préparez vos documents RH en quelques clics. Les données de vos salariés ne quittent jamais votre ordinateur.',
-            'Payslips, contracts, CVs, certificates: prepare your HR documents in a few clicks. Your employees’ data never leaves your computer.',
+            'Contrats, CV, dossiers de contentieux, demandes RGPD : préparez vos documents RH en quelques clics. Les données de vos salariés ne quittent jamais votre ordinateur.',
+            'Contracts, CVs, dispute files, GDPR requests: prepare your HR documents in a few clicks. Your employees’ data never leaves your computer.',
           )}
         </p>
         <ul className="trust">
@@ -205,8 +204,11 @@ export function App() {
     case 'filigrane':
       page = <WatermarkTool />;
       break;
-    case 'bulletins-de-paie':
-      page = <PayslipTool />;
+    case 'caviarder':
+      page = <RedactTool />;
+      break;
+    case 'bordereau':
+      page = <ExhibitsTool />;
       break;
     case 'proteger':
       page = <ProtectTool />;

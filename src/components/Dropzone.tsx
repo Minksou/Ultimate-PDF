@@ -8,12 +8,13 @@ interface Props {
   label?: ReactNode;
   compact?: boolean;
   /** Type de fichiers acceptés (PDF par défaut). */
-  kind?: 'pdf' | 'image';
+  kind?: 'pdf' | 'image' | 'both';
 }
 
 export function Dropzone({ multiple, onFiles, label, compact, kind = 'pdf' }: Props) {
   const images = kind === 'image';
-  const accept = images ? 'image/jpeg,image/png,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.webp,.gif,.bmp' : 'application/pdf,.pdf';
+  const imageTypes = 'image/jpeg,image/png,image/webp,image/gif,image/bmp,.jpg,.jpeg,.png,.webp,.gif,.bmp';
+  const accept = kind === 'image' ? imageTypes : kind === 'both' ? `application/pdf,.pdf,${imageTypes}` : 'application/pdf,.pdf';
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,10 +22,12 @@ export function Dropzone({ multiple, onFiles, label, compact, kind = 'pdf' }: Pr
   const handle = (list: FileList | null) => {
     if (!list) return;
     const all = Array.from(list);
-    const pdfs = all.filter(images ? isImage : isPdf);
-    const wrong = images
+    const pdfs = all.filter(kind === 'image' ? isImage : kind === 'both' ? (f) => isPdf(f) || isImage(f) : isPdf);
+    const wrong = kind === 'image'
       ? tr('Seules les images (JPG, PNG, WebP, GIF, BMP) sont acceptées.', 'Only images (JPG, PNG, WebP, GIF, BMP) are accepted.')
-      : tr('Seuls les fichiers PDF sont acceptés.', 'Only PDF files are accepted.');
+      : kind === 'both'
+        ? tr('Seuls les PDF et les images sont acceptés.', 'Only PDFs and images are accepted.')
+        : tr('Seuls les fichiers PDF sont acceptés.', 'Only PDF files are accepted.');
     setError(pdfs.length < all.length ? wrong : null);
     if (pdfs.length) onFiles(multiple ? pdfs : pdfs.slice(0, 1));
   };
@@ -33,7 +36,7 @@ export function Dropzone({ multiple, onFiles, label, compact, kind = 'pdf' }: Pr
     return (
       <>
         <button className="btn" type="button" onClick={() => input.current?.click()}>
-          {label ?? (images ? tr('+ Ajouter des images', '+ Add images') : tr('+ Ajouter des PDF', '+ Add PDFs'))}
+          {label ?? (images ? tr('+ Ajouter des images', '+ Add images') : kind === 'both' ? tr('+ Ajouter des pièces', '+ Add exhibits') : tr('+ Ajouter des PDF', '+ Add PDFs'))}
         </button>
         <input
           ref={input}
@@ -67,6 +70,8 @@ export function Dropzone({ multiple, onFiles, label, compact, kind = 'pdf' }: Pr
       <button className="btn btn-primary btn-big" type="button" onClick={() => input.current?.click()}>
         {images
           ? tr('Sélectionner des images', 'Select images')
+          : kind === 'both'
+            ? tr('Sélectionner les pièces (PDF ou images)', 'Select exhibits (PDFs or images)')
           : multiple
             ? tr('Sélectionner des fichiers PDF', 'Select PDF files')
             : tr('Sélectionner un fichier PDF', 'Select a PDF file')}
