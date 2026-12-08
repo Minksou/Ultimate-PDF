@@ -18,6 +18,7 @@ import { baseName, downloadBlob, uid, type LoadedPdf } from '../lib/files';
 import { loadPdf } from '../lib/load';
 import { buildPdf } from '../lib/pages';
 import { useThumbs } from '../lib/useThumbs';
+import { tr } from '../lib/i18n';
 
 interface MergePage {
   id: string;
@@ -61,9 +62,9 @@ function SortablePage(props: {
         }
         actions={
           <>
-            <button type="button" title="Pivoter de 90°" onClick={props.onRotate}>⟳</button>
-            <button type="button" title="Dupliquer la page" onClick={props.onDuplicate}>⧉</button>
-            <button type="button" title="Retirer la page" onClick={props.onRemove}>✕</button>
+            <button type="button" title={tr('Pivoter de 90°', 'Rotate 90°')} onClick={props.onRotate}>⟳</button>
+            <button type="button" title={tr('Dupliquer la page', 'Duplicate page')} onClick={props.onDuplicate}>⧉</button>
+            <button type="button" title={tr('Retirer la page', 'Remove page')} onClick={props.onRemove}>✕</button>
           </>
         }
       />
@@ -76,7 +77,7 @@ export function MergeTool() {
   const [pages, setPages] = useState<MergePage[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [outName, setOutName] = useState('fusion');
+  const [outName, setOutName] = useState(tr('fusion', 'merged'));
   const [activeId, setActiveId] = useState<string | null>(null);
   const thumbs = useThumbs();
 
@@ -101,7 +102,7 @@ export function MergeTool() {
       }
     }
     if (!added.length) return;
-    if (files.length === 0 && added.length) setOutName(baseName(added[0].name) + '-fusion');
+    if (files.length === 0 && added.length) setOutName(baseName(added[0].name) + tr('-fusion', '-merged'));
     setFiles((f) => [...f, ...added]);
     setPages((p) => [...p, ...added.flatMap(pagesOf)]);
   };
@@ -158,9 +159,9 @@ export function MergeTool() {
     try {
       const sources = new Map(files.map((f) => [f.id, f.bytes]));
       const out = await buildPdf(pages, sources);
-      downloadBlob(out, `${outName.trim() || 'fusion'}.pdf`);
+      downloadBlob(out, `${outName.trim() || tr('fusion', 'merged')}.pdf`);
     } catch (e) {
-      setError('La fusion a échoué : ' + ((e as Error).message || 'erreur inconnue'));
+      setError(tr('La fusion a échoué : ', 'Merge failed: ') + ((e as Error).message || tr('erreur inconnue', 'unknown error')));
     } finally {
       setBusy(false);
     }
@@ -176,13 +177,16 @@ export function MergeTool() {
   if (!files.length) {
     return (
       <section className="tool">
-        <h1>Fusionner des PDF</h1>
+        <h1>{tr('Fusionner des PDF', 'Merge PDF files')}</h1>
         <p className="lead">
-          Combinez plusieurs PDF en un seul et choisissez exactement où va chaque page, en la faisant glisser.
+          {tr(
+            'Combinez plusieurs PDF en un seul et choisissez exactement où va chaque page, en la faisant glisser.',
+            'Combine several PDFs into one and drag each page exactly where you want it.',
+          )}
         </p>
         <Dropzone multiple onFiles={addFiles} />
         {error && <p className="error">{error}</p>}
-        <p className="privacy">🔒 Vos fichiers ne quittent jamais votre ordinateur : tout est traité dans le navigateur.</p>
+        <p className="privacy">🔒 {tr('Vos fichiers ne quittent jamais votre ordinateur : tout est traité sur votre appareil.', 'Your files never leave your computer: everything is processed on your device.')}</p>
       </section>
     );
   }
@@ -196,27 +200,29 @@ export function MergeTool() {
         <div className="main-col">
           <div className="toolbar">
             <Dropzone multiple compact onFiles={addFiles} />
-            <button className="btn" type="button" onClick={sortByFile} title="Remet les pages dans l'ordre des fichiers">
-              Trier par fichier
+            <button className="btn" type="button" onClick={sortByFile} title={tr("Remet les pages dans l'ordre des fichiers", 'Put pages back in file order')}>
+              {tr('Trier par fichier', 'Sort by file')}
             </button>
             {files.length > 1 && (
               <button className="btn" type="button" onClick={interleave} title="A1, B1, A2, B2…">
-                Alterner les fichiers
+                {tr('Alterner les fichiers', 'Interleave files')}
               </button>
             )}
             <button className="btn" type="button" onClick={() => setPages((p) => [...p].reverse())}>
-              Inverser l'ordre
+              {tr("Inverser l'ordre", 'Reverse order')}
             </button>
             <button className="btn btn-ghost" type="button" onClick={reset}>
-              Tout effacer
+              {tr('Tout effacer', 'Clear all')}
             </button>
           </div>
           <p className="hint">
-            Glissez-déposez les pages pour choisir leur position dans le PDF final. Survolez une page pour la pivoter,
-            la dupliquer ou la retirer.
+            {tr(
+              'Glissez-déposez les pages pour choisir leur position dans le PDF final. Survolez une page pour la pivoter, la dupliquer ou la retirer.',
+              'Drag and drop pages to choose their position in the final PDF. Hover a page to rotate, duplicate or remove it.',
+            )}
           </p>
           {pages.length === 0 ? (
-            <p className="empty">Aucune page. Ajoutez des PDF ou remettez les pages d'un fichier depuis la liste.</p>
+            <p className="empty">{tr("Aucune page. Ajoutez des PDF ou remettez les pages d'un fichier depuis la liste.", 'No pages. Add PDFs or put back the pages of a file from the list.')}</p>
           ) : (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
               <SortableContext items={pages.map((p) => p.id)} strategy={rectSortingStrategy}>
@@ -255,7 +261,7 @@ export function MergeTool() {
         </div>
 
         <aside className="side-col">
-          <h2>Fusionner</h2>
+          <h2>{tr('Fusionner', 'Merge')}</h2>
           <ul className="file-list">
             {files.map((f, i) => {
               const used = pages.filter((p) => p.fileId === f.id).length;
@@ -265,26 +271,26 @@ export function MergeTool() {
                   <div className="file-info">
                     <div className="file-name" title={f.name}>{f.name}</div>
                     <div className="muted small">
-                      {used} / {f.pageCount} page{f.pageCount > 1 ? 's' : ''} utilisée{used > 1 ? 's' : ''}
+                      {used} / {f.pageCount} {tr(`page${f.pageCount > 1 ? 's' : ''} utilisée${used > 1 ? 's' : ''}`, `page${f.pageCount > 1 ? 's' : ''} used`)}
                     </div>
                   </div>
-                  <button className="icon-btn" type="button" title="Ajouter à nouveau toutes ses pages à la fin" onClick={() => readdFile(f)}>＋</button>
-                  <button className="icon-btn" type="button" title="Retirer ce fichier" onClick={() => removeFile(f.id)}>✕</button>
+                  <button className="icon-btn" type="button" title={tr('Ajouter à nouveau toutes ses pages à la fin', 'Add all its pages again at the end')} onClick={() => readdFile(f)}>＋</button>
+                  <button className="icon-btn" type="button" title={tr('Retirer ce fichier', 'Remove this file')} onClick={() => removeFile(f.id)}>✕</button>
                 </li>
               );
             })}
           </ul>
           <label className="field">
-            <span>Nom du fichier final</span>
+            <span>{tr('Nom du fichier final', 'Output file name')}</span>
             <div className="input-suffix">
               <input value={outName} onChange={(e) => setOutName(e.target.value)} />
               <span>.pdf</span>
             </div>
           </label>
-          <p className="muted small">{pages.length} page{pages.length > 1 ? 's' : ''} au total</p>
+          <p className="muted small">{pages.length} page{pages.length > 1 ? 's' : ''} {tr('au total', 'in total')}</p>
           {error && <p className="error">{error}</p>}
           <button className="btn btn-primary btn-big btn-block" type="button" disabled={busy || pages.length === 0} onClick={merge}>
-            {busy ? 'Fusion en cours…' : 'Fusionner et télécharger'}
+            {busy ? tr('Fusion en cours…', 'Merging…') : tr('Fusionner et télécharger', 'Merge and download')}
           </button>
         </aside>
       </div>

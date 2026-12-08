@@ -5,6 +5,7 @@ import { baseName, colorFor, downloadBlob, downloadZip, uid, type LoadedPdf } fr
 import { loadPdf } from '../lib/load';
 import { buildPdf, parseRanges } from '../lib/pages';
 import { useThumbs } from '../lib/useThumbs';
+import { tr } from '../lib/i18n';
 
 type Mode = 'ranges' | 'each' | 'manual';
 
@@ -71,7 +72,7 @@ export function SplitTool() {
       setOutputs(null);
       const half = Math.ceil(f.pageCount / 2);
       setRanges(f.pageCount > 1 ? `1-${half}, ${half + 1 === f.pageCount ? half + 1 : `${half + 1}-${f.pageCount}`}` : '1');
-      const g = { id: uid('grp'), name: 'Fichier 1', pages: [], color: colorFor(0) };
+      const g = { id: uid('grp'), name: tr('Fichier 1', 'File 1'), pages: [], color: colorFor(0) };
       setGroups([g]);
       setActiveGroup(g.id);
     } catch (e) {
@@ -101,7 +102,7 @@ export function SplitTool() {
 
   // --- Mode « attribution manuelle » ---
   const addGroup = () => {
-    const g = { id: uid('grp'), name: `Fichier ${groups.length + 1}`, pages: [], color: colorFor(groups.length) };
+    const g = { id: uid('grp'), name: `${tr('Fichier', 'File')} ${groups.length + 1}`, pages: [], color: colorFor(groups.length) };
     setGroups((gs) => [...gs, g]);
     setActiveGroup(g.id);
   };
@@ -149,7 +150,7 @@ export function SplitTool() {
     setError(null);
     const p = plan();
     if (mode === 'ranges' && parsed.error) return setError(parsed.error);
-    if (!p.length) return setError('Aucune page à exporter : attribuez au moins une page à un fichier.');
+    if (!p.length) return setError(tr('Aucune page à exporter : attribuez au moins une page à un fichier.', 'No pages to export: assign at least one page to a file.'));
     setBusy(true);
     try {
       const sources = new Map([[file.id, file.bytes]]);
@@ -165,9 +166,9 @@ export function SplitTool() {
       }
       setOutputs(out);
       if (out.length === 1) downloadBlob(out[0].bytes, out[0].name);
-      else await downloadZip(out, `${stem}-divise.zip`);
+      else await downloadZip(out, `${stem}-${tr('divise', 'split')}.zip`);
     } catch (e) {
-      setError('La division a échoué : ' + ((e as Error).message || 'erreur inconnue'));
+      setError(tr('La division a échoué : ', 'Split failed: ') + ((e as Error).message || tr('erreur inconnue', 'unknown error')));
     } finally {
       setBusy(false);
     }
@@ -176,14 +177,16 @@ export function SplitTool() {
   if (!file) {
     return (
       <section className="tool">
-        <h1>Diviser un PDF</h1>
+        <h1>{tr('Diviser un PDF', 'Split a PDF')}</h1>
         <p className="lead">
-          Séparez un PDF en plusieurs fichiers : par plages de pages, page par page, ou en choisissant vous-même quelles
-          pages vont dans quel fichier.
+          {tr(
+            'Séparez un PDF en plusieurs fichiers : par plages de pages, page par page, ou en choisissant vous-même quelles pages vont dans quel fichier.',
+            'Split a PDF into several files: by page ranges, page by page, or by choosing yourself which pages go into which file.',
+          )}
         </p>
         <Dropzone onFiles={load} />
         {error && <p className="error">{error}</p>}
-        <p className="privacy">🔒 Vos fichiers ne quittent jamais votre ordinateur : tout est traité dans le navigateur.</p>
+        <p className="privacy">🔒 {tr('Vos fichiers ne quittent jamais votre ordinateur : tout est traité sur votre appareil.', 'Your files never leave your computer: everything is processed on your device.')}</p>
       </section>
     );
   }
@@ -198,10 +201,10 @@ export function SplitTool() {
           <div className="toolbar">
             <span className="file-name">{file.name}</span>
             <span className="muted small">{pageCount} pages</span>
-            <Dropzone compact onFiles={load} label="Changer de fichier" />
+            <Dropzone compact onFiles={load} label={tr('Changer de fichier', 'Change file')} />
           </div>
-          {mode === 'ranges' && <p className="hint">Cliquez sur les ciseaux entre deux pages pour couper, ou saisissez les plages à droite.</p>}
-          {mode === 'manual' && <p className="hint">Choisissez un fichier à droite, puis cliquez sur les pages à y mettre. Une page peut aller dans plusieurs fichiers.</p>}
+          {mode === 'ranges' && <p className="hint">{tr('Cliquez sur les ciseaux entre deux pages pour couper, ou saisissez les plages à droite.', 'Click the scissors between two pages to cut, or type the ranges on the right.')}</p>}
+          {mode === 'manual' && <p className="hint">{tr('Choisissez un fichier à droite, puis cliquez sur les pages à y mettre. Une page peut aller dans plusieurs fichiers.', 'Pick a file on the right, then click the pages to put in it. A page can go into several files.')}</p>}
           <div className="grid">
             {pagesArr.map((p) => {
               let color: string | undefined;
@@ -243,7 +246,7 @@ export function SplitTool() {
                     <button
                       type="button"
                       className={`cut${cuts.has(p) ? ' active' : ''}`}
-                      title={cuts.has(p) ? 'Supprimer la coupure' : `Couper après la page ${p}`}
+                      title={cuts.has(p) ? tr('Supprimer la coupure', 'Remove cut') : tr(`Couper après la page ${p}`, `Cut after page ${p}`)}
                       onClick={() => toggleCut(p)}
                     >
                       ✂
@@ -256,20 +259,20 @@ export function SplitTool() {
         </div>
 
         <aside className="side-col">
-          <h2>Diviser</h2>
+          <h2>{tr('Diviser', 'Split')}</h2>
           <div className="tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={mode === 'ranges'} className={mode === 'ranges' ? 'active' : ''} onClick={() => setMode('ranges')}>Par plages</button>
-            <button type="button" role="tab" aria-selected={mode === 'each'} className={mode === 'each' ? 'active' : ''} onClick={() => setMode('each')}>Par lots</button>
-            <button type="button" role="tab" aria-selected={mode === 'manual'} className={mode === 'manual' ? 'active' : ''} onClick={() => setMode('manual')}>Au choix</button>
+            <button type="button" role="tab" aria-selected={mode === 'ranges'} className={mode === 'ranges' ? 'active' : ''} onClick={() => setMode('ranges')}>{tr('Par plages', 'By ranges')}</button>
+            <button type="button" role="tab" aria-selected={mode === 'each'} className={mode === 'each' ? 'active' : ''} onClick={() => setMode('each')}>{tr('Par lots', 'Fixed size')}</button>
+            <button type="button" role="tab" aria-selected={mode === 'manual'} className={mode === 'manual' ? 'active' : ''} onClick={() => setMode('manual')}>{tr('Au choix', 'Custom')}</button>
           </div>
 
           {mode === 'ranges' && (
             <>
               <label className="field">
-                <span>Plages de pages (une par fichier)</span>
-                <input value={ranges} onChange={(e) => setRanges(e.target.value)} placeholder="ex. 1-3, 4, 5-fin" />
+                <span>{tr('Plages de pages (une par fichier)', 'Page ranges (one per file)')}</span>
+                <input value={ranges} onChange={(e) => setRanges(e.target.value)} placeholder={tr('ex. 1-3, 4, 5-fin', 'e.g. 1-3, 4, 5-end')} />
               </label>
-              <p className="muted small">Séparez les fichiers par des virgules. « 5-fin » va jusqu'à la dernière page, « 6-2 » inverse l'ordre.</p>
+              <p className="muted small">{tr("Séparez les fichiers par des virgules. « 5-fin » va jusqu'à la dernière page, « 6-2 » inverse l'ordre.", 'Separate files with commas. "5-end" goes to the last page, "6-2" reverses the order.')}</p>
               {parsed.error ? (
                 <p className="error">{parsed.error}</p>
               ) : (
@@ -277,7 +280,7 @@ export function SplitTool() {
                   {parsed.groups.map((g, i) => (
                     <li key={i}>
                       <span className="badge" style={{ background: colorFor(i) }}>{i + 1}</span>
-                      {g.length > 1 ? `Pages ${g[0]} à ${g[g.length - 1]}` : `Page ${g[0]}`}
+                      {g.length > 1 ? tr(`Pages ${g[0]} à ${g[g.length - 1]}`, `Pages ${g[0]} to ${g[g.length - 1]}`) : `Page ${g[0]}`}
                       <span className="muted small"> ({g.length} p.)</span>
                     </li>
                   ))}
@@ -288,7 +291,7 @@ export function SplitTool() {
 
           {mode === 'each' && (
             <label className="field">
-              <span>Nombre de pages par fichier</span>
+              <span>{tr('Nombre de pages par fichier', 'Pages per file')}</span>
               <input type="number" min={1} max={pageCount} value={everyN} onChange={(e) => setEveryN(Math.max(1, parseInt(e.target.value, 10) || 1))} />
             </label>
           )}
@@ -303,40 +306,40 @@ export function SplitTool() {
                       <input
                         value={g.name}
                         onChange={(e) => setGroups((gs) => gs.map((x) => (x.id === g.id ? { ...x, name: e.target.value } : x)))}
-                        aria-label="Nom du fichier"
+                        aria-label={tr('Nom du fichier', 'File name')}
                       />
                       <div className="muted small">
-                        {g.pages.length ? `Pages : ${compactList(g.pages)}` : 'Aucune page pour l’instant'}
+                        {g.pages.length ? `${tr('Pages :', 'Pages:')} ${compactList(g.pages)}` : tr('Aucune page pour l’instant', 'No pages yet')}
                       </div>
                     </div>
                     <div className="group-actions">
                       {g.pages.length > 1 && (
-                        <button type="button" className="icon-btn" title="Trier les pages par numéro" onClick={(e) => { e.stopPropagation(); setGroups((gs) => gs.map((x) => (x.id === g.id ? { ...x, pages: [...x.pages].sort((a, b) => a - b) } : x))); }}>↕</button>
+                        <button type="button" className="icon-btn" title={tr('Trier les pages par numéro', 'Sort pages by number')} onClick={(e) => { e.stopPropagation(); setGroups((gs) => gs.map((x) => (x.id === g.id ? { ...x, pages: [...x.pages].sort((a, b) => a - b) } : x))); }}>↕</button>
                       )}
                       {groups.length > 1 && (
-                        <button type="button" className="icon-btn" title="Supprimer ce fichier" onClick={(e) => { e.stopPropagation(); setGroups((gs) => gs.filter((x) => x.id !== g.id)); if (activeGroup === g.id) setActiveGroup(groups.find((x) => x.id !== g.id)?.id ?? null); }}>✕</button>
+                        <button type="button" className="icon-btn" title={tr('Supprimer ce fichier', 'Delete this file')} onClick={(e) => { e.stopPropagation(); setGroups((gs) => gs.filter((x) => x.id !== g.id)); if (activeGroup === g.id) setActiveGroup(groups.find((x) => x.id !== g.id)?.id ?? null); }}>✕</button>
                       )}
                     </div>
                   </li>
                 ))}
               </ul>
               <div className="row">
-                <button type="button" className="btn" onClick={addGroup}>+ Nouveau fichier</button>
-                <button type="button" className="btn btn-ghost" onClick={assignRemaining} title="Ajoute au fichier sélectionné toutes les pages qui ne sont dans aucun fichier">Pages restantes ici</button>
+                <button type="button" className="btn" onClick={addGroup}>{tr('+ Nouveau fichier', '+ New file')}</button>
+                <button type="button" className="btn btn-ghost" onClick={assignRemaining} title={tr('Ajoute au fichier sélectionné toutes les pages qui ne sont dans aucun fichier', 'Add every page that is not in any file to the selected file')}>{tr('Pages restantes ici', 'Remaining pages here')}</button>
               </div>
-              <p className="muted small">Les pages sont placées dans l'ordre où vous cliquez dessus.</p>
+              <p className="muted small">{tr("Les pages sont placées dans l'ordre où vous cliquez dessus.", 'Pages are placed in the order you click them.')}</p>
             </>
           )}
 
           {error && <p className="error">{error}</p>}
           <button className="btn btn-primary btn-big btn-block" type="button" disabled={busy || outCount === 0} onClick={run}>
-            {busy ? 'Division en cours…' : outCount > 1 ? `Diviser en ${outCount} fichiers` : 'Extraire le fichier'}
+            {busy ? tr('Division en cours…', 'Splitting…') : outCount > 1 ? tr(`Diviser en ${outCount} fichiers`, `Split into ${outCount} files`) : tr('Extraire le fichier', 'Extract file')}
           </button>
-          {outCount > 1 && <p className="muted small center">Les fichiers seront téléchargés dans une archive ZIP.</p>}
+          {outCount > 1 && <p className="muted small center">{tr('Les fichiers seront téléchargés dans une archive ZIP.', 'The files will be downloaded as a ZIP archive.')}</p>}
 
           {outputs && outputs.length > 1 && (
             <div className="results">
-              <h3>Fichiers créés</h3>
+              <h3>{tr('Fichiers créés', 'Created files')}</h3>
               <ul className="out-list">
                 {outputs.map((o) => (
                   <li key={o.name}>

@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { isPdf } from '../lib/files';
+import { tr } from '../lib/i18n';
 
 interface Props {
   multiple?: boolean;
@@ -17,7 +18,7 @@ export function Dropzone({ multiple, onFiles, label, compact }: Props) {
     if (!list) return;
     const all = Array.from(list);
     const pdfs = all.filter(isPdf);
-    setError(pdfs.length < all.length ? 'Seuls les fichiers PDF sont acceptés.' : null);
+    setError(pdfs.length < all.length ? tr('Seuls les fichiers PDF sont acceptés.', 'Only PDF files are accepted.') : null);
     if (pdfs.length) onFiles(multiple ? pdfs : pdfs.slice(0, 1));
   };
 
@@ -25,7 +26,7 @@ export function Dropzone({ multiple, onFiles, label, compact }: Props) {
     return (
       <>
         <button className="btn" type="button" onClick={() => input.current?.click()}>
-          {label ?? '+ Ajouter des PDF'}
+          {label ?? tr('+ Ajouter des PDF', '+ Add PDFs')}
         </button>
         <input
           ref={input}
@@ -57,9 +58,9 @@ export function Dropzone({ multiple, onFiles, label, compact }: Props) {
       }}
     >
       <button className="btn btn-primary btn-big" type="button" onClick={() => input.current?.click()}>
-        {multiple ? 'Sélectionner des fichiers PDF' : 'Sélectionner un fichier PDF'}
+        {multiple ? tr('Sélectionner des fichiers PDF', 'Select PDF files') : tr('Sélectionner un fichier PDF', 'Select a PDF file')}
       </button>
-      <p className="muted">{label ?? 'ou glissez-déposez vos fichiers ici'}</p>
+      <p className="muted">{label ?? tr('ou glissez-déposez vos fichiers ici', 'or drag and drop your files here')}</p>
       {error && <p className="error">{error}</p>}
       <input
         ref={input}

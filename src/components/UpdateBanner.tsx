@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isDesktopApp } from '../lib/files';
+import { tr } from '../lib/i18n';
 import type { Update } from '@tauri-apps/plugin-updater';
 
 /**
@@ -46,19 +47,19 @@ export function UpdateBanner() {
   return (
     <div className="update-banner" role="status">
       {state === 'error' ? (
-        <span>La mise à jour a échoué. Réessayez plus tard ou téléchargez la dernière version sur GitHub.</span>
+        <span>{tr('La mise à jour a échoué. Réessayez plus tard ou téléchargez la dernière version sur GitHub.', 'The update failed. Try again later or download the latest version from GitHub.')}</span>
       ) : state === 'downloading' ? (
-        <span>Téléchargement de la version {update.version}… {progress ? `${progress} %` : ''}</span>
+        <span>{tr('Téléchargement de la version', 'Downloading version')} {update.version}… {progress ? `${progress} %` : ''}</span>
       ) : (
         <>
           <span>
-            Une nouvelle version d'Ultimate PDF est disponible (<strong>{update.version}</strong>).
+            {tr("Une nouvelle version d'Ultimate PDF est disponible", 'A new version of Ultimate PDF is available')} (<strong>{update.version}</strong>).
           </span>
           <button className="btn btn-primary" type="button" onClick={install}>
-            Mettre à jour et redémarrer
+            {tr('Mettre à jour et redémarrer', 'Update and restart')}
           </button>
           <button className="btn btn-ghost" type="button" onClick={() => setHidden(true)}>
-            Plus tard
+            {tr('Plus tard', 'Later')}
           </button>
         </>
       )}

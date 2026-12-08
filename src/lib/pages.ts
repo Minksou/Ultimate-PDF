@@ -1,4 +1,5 @@
 import { PDFDocument, degrees } from 'pdf-lib';
+import { tr } from './i18n';
 
 export interface PageRef {
   /** Identifiant du fichier source. */
@@ -24,7 +25,7 @@ export async function buildPdf(
     let src = loaded.get(ref.fileId);
     if (!src) {
       const bytes = sources.get(ref.fileId);
-      if (!bytes) throw new Error('Fichier source introuvable');
+      if (!bytes) throw new Error(tr('Fichier source introuvable', 'Source file not found'));
       src = await PDFDocument.load(bytes, { ignoreEncryption: true });
       loaded.set(ref.fileId, src);
     }
@@ -45,7 +46,7 @@ export async function buildPdf(
  */
 export function parseRanges(input: string, pageCount: number): { groups: number[][]; error?: string } {
   const parts = input.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
-  if (parts.length === 0) return { groups: [], error: 'Indiquez au moins une plage, par exemple 1-3, 4-6.' };
+  if (parts.length === 0) return { groups: [], error: tr('Indiquez au moins une plage, par exemple 1-3, 4-6.', 'Enter at least one range, for example 1-3, 4-6.') };
   const groups: number[][] = [];
   for (const part of parts) {
     const m = part.match(/^(\d+)\s*(?:-|à|a)\s*(\d+|fin|end)$/i);
@@ -58,10 +59,10 @@ export function parseRanges(input: string, pageCount: number): { groups: number[
     } else if (single) {
       from = to = parseInt(single[1], 10);
     } else {
-      return { groups, error: `« ${part} » n'est pas une plage valide.` };
+      return { groups, error: tr(`« ${part} » n'est pas une plage valide.`, `"${part}" is not a valid range.`) };
     }
     if (from < 1 || to < 1 || from > pageCount || to > pageCount) {
-      return { groups, error: `La plage « ${part} » dépasse le document (${pageCount} pages).` };
+      return { groups, error: tr(`La plage « ${part} » dépasse le document (${pageCount} pages).`, `Range "${part}" goes beyond the document (${pageCount} pages).`) };
     }
     const g: number[] = [];
     if (from <= to) for (let p = from; p <= to; p++) g.push(p);
