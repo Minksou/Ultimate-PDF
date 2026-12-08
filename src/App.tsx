@@ -20,7 +20,7 @@ interface ToolInfo {
 const getTools = (): ToolInfo[] => [
   { path: 'fusionner', title: tr('Fusionner PDF', 'Merge PDF'), description: tr('Combinez plusieurs PDF et placez chaque page où vous voulez.', 'Combine several PDFs and place every page exactly where you want.'), icon: '⧉', color: '#e5322d' },
   { path: 'diviser', title: tr('Diviser PDF', 'Split PDF'), description: tr('Séparez un PDF en plusieurs fichiers, par plages ou page par page.', 'Split a PDF into several files, by page ranges or page by page.'), icon: '✂', color: '#e5932d' },
-  { path: 'pdf-en-word', title: tr('PDF en Word', 'PDF to Word'), description: tr('Transformez un PDF en document Word (.docx) modifiable.', 'Turn a PDF into an editable Word document (.docx).'), icon: 'W', color: '#2d7be5' },
+  { path: 'pdf-en-word', title: tr('PDF en Word', 'PDF to Word'), description: tr('Transformez un PDF en document modifiable (.docx), à ouvrir dans Word ou LibreOffice.', 'Turn a PDF into an editable document (.docx) that opens in Word or LibreOffice.'), icon: 'W', color: '#2d7be5' },
 ];
 
 const getSoon = () => [
