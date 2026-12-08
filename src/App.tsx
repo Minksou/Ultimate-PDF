@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { UpdateBanner } from './components/UpdateBanner';
 import { LangSwitcher } from './components/LangSwitcher';
+import { SavedToast } from './components/SavedToast';
 import { getLang, setLang as storeLang, tr, type Lang } from './lib/i18n';
 
 // Chaque outil est chargé à la demande pour que l'accueil s'affiche vite
@@ -115,6 +116,7 @@ export function App() {
       <main key={route}>
         <Suspense fallback={<p className="empty">{tr('Chargement…', 'Loading…')}</p>}>{page}</Suspense>
       </main>
+      <SavedToast />
       <footer className="footer">
         {tr(
           'Ultimate PDF · gratuit et open source · vos fichiers restent sur votre appareil',
