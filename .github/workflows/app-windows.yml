@@ -22,7 +22,7 @@ jobs:
           workspaces: src-tauri -> target
       - run: npm ci
       # Pas de fichiers de mise à jour ici : ils demandent la clé de signature
-      - run: npm run tauri -- build --config "{\"bundle\":{\"createUpdaterArtifacts\":false}}"
+      - run: npm run tauri -- build --config src-tauri/tauri.ci.conf.json
       - uses: actions/upload-artifact@v4
         with:
           name: Ultimate-PDF-Windows

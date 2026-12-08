@@ -37,6 +37,9 @@ jobs:
         with:
           workspaces: src-tauri -> target
       - run: npm ci
+      - name: Fixer le numéro de version
+        shell: bash
+        run: echo '{ "version": "${{ inputs.version }}" }' > src-tauri/tauri.version.json
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -53,4 +56,4 @@ jobs:
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
-          args: --config "{\"version\":\"${{ inputs.version }}\"}"
+          args: --config src-tauri/tauri.version.json
