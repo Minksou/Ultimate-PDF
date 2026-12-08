@@ -169,3 +169,16 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
 .saved-toast .error { margin: .5rem 0 0; }
 .saved-actions .btn:first-child { flex: 0 0 auto; padding-inline: 1.4rem; }
 .saved-actions .btn { white-space: nowrap; }
+
+/* Nouveaux outils */
+.grow { flex: 1; min-width: 0; }
+.row .field.grow { min-width: 140px; }
+.field input[type='range'] { padding: 0; border: none; accent-color: var(--red); }
+.color-input { width: 64px !important; height: 40px; padding: 2px !important; cursor: pointer; }
+.spot-picker { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 60px 1fr; gap: 6px; width: 150px; height: 190px; padding: 8px; background: #fff; border: 2px solid var(--border); border-radius: 8px; }
+.spot-picker button { border: 1px dashed #c9cdd8; background: #f7f8fa; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.spot-picker button span { width: 14px; height: 6px; border-radius: 3px; background: #c9cdd8; }
+.spot-picker button.active { border: 2px solid var(--red); background: #fdecec; }
+.spot-picker button.active span { background: var(--red); }
+.spot-picker .bottom { grid-row: 3; }
+.topbar nav { display: flex; gap: .25rem 1rem; overflow-x: auto; white-space: nowrap; flex-wrap: nowrap; scrollbar-width: thin; min-width: 0; flex: 1; }

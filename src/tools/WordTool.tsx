@@ -45,7 +45,7 @@ export function WordTool() {
   return (
     <section className="tool">
       <h1>{tr('PDF en Word', 'PDF to Word')}</h1>
-      <p className="lead">{tr('Convertissez un PDF en document Word (.docx) modifiable, avec la même mise en page.', 'Convert a PDF into an editable Word document (.docx) with the same layout.')}</p>
+      <p className="lead">{tr('Convertissez un PDF en document modifiable (.docx) avec la même mise en page. Il s’ouvre dans Word ou LibreOffice.', 'Convert a PDF into an editable document (.docx) with the same layout. It opens in Word or LibreOffice.')}</p>
 
       {!file ? (
         <Dropzone

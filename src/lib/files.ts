@@ -25,8 +25,12 @@ export function isPdf(file: File) {
   return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 }
 
+export function isImage(file: File) {
+  return /^image\/(jpeg|png|webp|gif|bmp)$/.test(file.type) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name);
+}
+
 export function baseName(name: string) {
-  return name.replace(/\.pdf$/i, '');
+  return name.replace(/\.(pdf|jpe?g|png|webp|gif|bmp)$/i, '');
 }
 
 type DownloadsApi = { save(req: { filename: string; data: Blob }): Promise<unknown> };
@@ -51,7 +55,7 @@ export const isDesktopApp = () => '__TAURI_INTERNALS__' in window;
 async function saveInDesktopApp(blob: Blob, filename: string) {
   const { invoke } = await import('@tauri-apps/api/core');
   const ext = filename.split('.').pop() ?? '';
-  const names: Record<string, string> = { pdf: tr('Document PDF', 'PDF document'), docx: tr('Document Word', 'Word document'), zip: tr('Archive ZIP', 'ZIP archive') };
+  const names: Record<string, string> = { pdf: tr('Document PDF', 'PDF document'), docx: tr('Document Word', 'Word document'), zip: tr('Archive ZIP', 'ZIP archive'), jpg: tr('Image JPEG', 'JPEG image'), png: tr('Image PNG', 'PNG image') };
   const bytes = new Uint8Array(await blob.arrayBuffer());
   // L'application ouvre elle-même « Enregistrer sous » et écrit le fichier à l'endroit choisi
   const path = await invoke<string | null>('save_file', bytes, {
