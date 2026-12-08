@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Dropzone } from '../components/Dropzone';
 import { baseName, downloadBlob, formatSize } from '../lib/files';
+import { tr } from '../lib/i18n';
 
 export function WordTool() {
   const [file, setFile] = useState<File | null>(null);
@@ -33,8 +34,8 @@ export function WordTool() {
       const err = e as Error;
       setError(
         err?.name === 'PasswordException'
-          ? 'Ce PDF est protégé par un mot de passe.'
-          : 'La conversion a échoué : ' + (err?.message || 'erreur inconnue'),
+          ? tr('Ce PDF est protégé par un mot de passe.', 'This PDF is password-protected.')
+          : tr('La conversion a échoué : ', 'Conversion failed: ') + (err?.message || tr('erreur inconnue', 'unknown error')),
       );
     } finally {
       setBusy(false);
@@ -43,8 +44,8 @@ export function WordTool() {
 
   return (
     <section className="tool">
-      <h1>PDF en Word</h1>
-      <p className="lead">Convertissez un PDF en document Word (.docx) modifiable, avec la même mise en page.</p>
+      <h1>{tr('PDF en Word', 'PDF to Word')}</h1>
+      <p className="lead">{tr('Convertissez un PDF en document Word (.docx) modifiable, avec la même mise en page.', 'Convert a PDF into an editable Word document (.docx) with the same layout.')}</p>
 
       {!file ? (
         <Dropzone
@@ -63,23 +64,23 @@ export function WordTool() {
               <div className="muted small">{formatSize(file.size)}</div>
             </div>
             <button className="btn btn-ghost" type="button" disabled={busy} onClick={() => { setFile(null); setResult(null); setProgress(null); }}>
-              Changer
+              {tr('Changer', 'Change')}
             </button>
           </div>
 
-          <div className="choice" role="radiogroup" aria-label="Type de conversion">
+          <div className="choice" role="radiogroup" aria-label={tr('Type de conversion', 'Conversion type')}>
             <label className={mode === 'layout' ? 'active' : ''}>
               <input type="radio" name="mode" checked={mode === 'layout'} onChange={() => setMode('layout')} />
               <span>
-                <strong>Mise en page identique</strong> (recommandé)
-                <small>Chaque page de Word ressemble exactement au PDF : couleurs, images, tableaux et position du texte. Le texte reste modifiable.</small>
+                <strong>{tr('Mise en page identique', 'Identical layout')}</strong> {tr('(recommandé)', '(recommended)')}
+                <small>{tr('Chaque page de Word ressemble exactement au PDF : couleurs, images, tableaux et position du texte. Le texte reste modifiable.', 'Each Word page looks exactly like the PDF: colors, images, tables and text position. The text stays editable.')}</small>
               </span>
             </label>
             <label className={mode === 'flow' ? 'active' : ''}>
               <input type="radio" name="mode" checked={mode === 'flow'} onChange={() => setMode('flow')} />
               <span>
-                <strong>Texte continu</strong>
-                <small>Paragraphes et titres qui se réorganisent quand vous écrivez, mais sans la mise en page d'origine.</small>
+                <strong>{tr('Texte continu', 'Flowing text')}</strong>
+                <small>{tr("Paragraphes et titres qui se réorganisent quand vous écrivez, mais sans la mise en page d'origine.", 'Paragraphs and headings that reflow as you type, but without the original layout.')}</small>
               </span>
             </label>
           </div>
@@ -87,45 +88,45 @@ export function WordTool() {
           {mode === 'flow' && (<>
           <label className="check">
             <input type="checkbox" checked={pageBreaks} onChange={(e) => setPageBreaks(e.target.checked)} />
-            Garder un saut de page entre chaque page du PDF
+            {tr('Garder un saut de page entre chaque page du PDF', 'Keep a page break between each PDF page')}
           </label>
           <label className="check">
             <input type="checkbox" checked={scannedAsImages} onChange={(e) => setScannedAsImages(e.target.checked)} />
-            Insérer les pages scannées (sans texte) comme images
+            {tr('Insérer les pages scannées (sans texte) comme images', 'Insert scanned pages (without text) as images')}
           </label>
           </>)}
 
           {busy && progress && (
             <div className="progress">
               <div className="bar" style={{ width: progress.total ? `${(progress.done / progress.total) * 100}%` : '5%' }} />
-              <span>{progress.total ? `Page ${progress.done} / ${progress.total}` : 'Préparation…'}</span>
+              <span>{progress.total ? `Page ${progress.done} / ${progress.total}` : tr('Préparation…', 'Preparing…')}</span>
             </div>
           )}
           {error && <p className="error">{error}</p>}
 
           {result ? (
             <div className="success">
-              <p>✅ Conversion terminée.</p>
+              <p>✅ {tr('Conversion terminée.', 'Conversion complete.')}</p>
               <button className="btn btn-primary btn-big" type="button" onClick={() => downloadBlob(result.blob, result.name)}>
-                Télécharger {result.name}
+                {tr('Télécharger', 'Download')} {result.name}
               </button>
             </div>
           ) : (
             <button className="btn btn-primary btn-big btn-block" type="button" disabled={busy} onClick={convert}>
-              {busy ? 'Conversion en cours…' : 'Convertir en Word'}
+              {busy ? tr('Conversion en cours…', 'Converting…') : tr('Convertir en Word', 'Convert to Word')}
             </button>
           )}
         </div>
       )}
 
-      <p className="privacy">🔒 La conversion se fait dans votre navigateur : votre PDF n'est envoyé nulle part.</p>
+      <p className="privacy">🔒 {tr("La conversion se fait sur votre appareil : votre PDF n'est envoyé nulle part.", 'The conversion happens on your device: your PDF is never sent anywhere.')}</p>
       <details className="note">
-        <summary>Bon à savoir</summary>
+        <summary>{tr('Bon à savoir', 'Good to know')}</summary>
         <p>
-          En mode « Mise en page identique », les formes, couleurs et images de chaque page sont placées en fond de page,
-          et chaque ligne de texte est posée par-dessus à sa position exacte, dans sa police et sa couleur. Le texte se
-          modifie ligne par ligne. Si une police du PDF n'est pas installée sur votre ordinateur, Word la remplace par une
-          police proche. Les PDF scannés (photos de pages) restent des images, sans reconnaissance de texte.
+          {tr(
+            "En mode « Mise en page identique », les formes, couleurs et images de chaque page sont placées en fond de page, et chaque ligne de texte est posée par-dessus à sa position exacte, dans sa police et sa couleur. Le texte se modifie ligne par ligne. Si une police du PDF n'est pas installée sur votre ordinateur, Word la remplace par une police proche. Les PDF scannés (photos de pages) restent des images, sans reconnaissance de texte.",
+            'In "Identical layout" mode, the shapes, colors and images of each page are placed as the page background, and each line of text is laid on top at its exact position, in its font and color. Text is edited line by line. If a PDF font is not installed on your computer, Word replaces it with a similar one. Scanned PDFs (photos of pages) stay as images, without text recognition.',
+          )}
         </p>
       </details>
     </section>

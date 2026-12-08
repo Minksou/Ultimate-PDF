@@ -1,5 +1,6 @@
 import { colorFor, readFile, uid, type LoadedPdf } from './files';
 import { openPdf, renderPage } from './pdfjs';
+import { tr } from './i18n';
 
 export const THUMB_WIDTH = 220;
 
@@ -18,8 +19,8 @@ export async function loadPdf(
     doc = await openPdf(bytes);
   } catch (e) {
     const msg = (e as Error)?.name === 'PasswordException'
-      ? `« ${file.name} » est protégé par un mot de passe.`
-      : `« ${file.name} » n'est pas un PDF valide.`;
+      ? tr(`« ${file.name} » est protégé par un mot de passe.`, `"${file.name}" is password-protected.`)
+      : tr(`« ${file.name} » n'est pas un PDF valide.`, `"${file.name}" is not a valid PDF.`);
     throw new Error(msg);
   }
   const loaded: LoadedPdf = {

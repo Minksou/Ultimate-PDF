@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { tr } from './i18n';
 
 export interface LoadedPdf {
   id: string;
@@ -50,7 +51,7 @@ export const isDesktopApp = () => '__TAURI_INTERNALS__' in window;
 async function saveInDesktopApp(blob: Blob, filename: string) {
   const [{ save }, { invoke }] = await Promise.all([import('@tauri-apps/plugin-dialog'), import('@tauri-apps/api/core')]);
   const ext = filename.split('.').pop() ?? '';
-  const names: Record<string, string> = { pdf: 'Document PDF', docx: 'Document Word', zip: 'Archive ZIP' };
+  const names: Record<string, string> = { pdf: tr('Document PDF', 'PDF document'), docx: tr('Document Word', 'Word document'), zip: tr('Archive ZIP', 'ZIP archive') };
   const path = await save({ defaultPath: filename, filters: [{ name: names[ext] ?? ext.toUpperCase(), extensions: [ext] }] });
   if (!path) return; // annulé
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -87,7 +88,7 @@ export async function downloadZip(files: { name: string; bytes: Uint8Array }[], 
 }
 
 export function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} o`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} Ko`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} Mo`;
+  if (bytes < 1024) return `${bytes} ${tr('o', 'B')}`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} ${tr('Ko', 'KB')}`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} ${tr('Mo', 'MB')}`;
 }

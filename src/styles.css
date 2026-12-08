@@ -145,3 +145,12 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
 .choice input { margin-top: .25rem; }
 .choice small { display: block; color: var(--muted); margin-top: .2rem; font-size: .85rem; }
 .update-banner { display: flex; align-items: center; justify-content: center; gap: .75rem; flex-wrap: wrap; padding: .6rem 1rem; background: #eaf2ff; border-bottom: 1px solid #c9dcfb; font-size: .95rem; }
+.lang { position: relative; margin-left: auto; }
+.lang-btn { display: flex; align-items: center; gap: .35rem; border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: .4rem .55rem; cursor: pointer; }
+.lang-btn:hover { background: #f8f9fb; }
+.lang-btn svg, .lang-menu svg { border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); }
+.lang-caret { font-size: .7rem; color: var(--muted); }
+.lang-menu { position: absolute; right: 0; top: calc(100% + 6px); list-style: none; margin: 0; padding: 4px; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(20, 30, 60, .15); min-width: 160px; z-index: 20; }
+.lang-menu button { display: flex; align-items: center; gap: .6rem; width: 100%; border: none; background: none; font: inherit; padding: .5rem .6rem; border-radius: 6px; cursor: pointer; text-align: left; }
+.lang-menu button:hover, .lang-menu button.active { background: #f1f3f7; }
+.lang-menu button.active { font-weight: 600; }
