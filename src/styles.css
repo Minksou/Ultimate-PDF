@@ -139,3 +139,8 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
   .thumb { --thumb-w: 110px; --thumb-h: 150px; width: 130px; }
   .topbar { gap: .75rem; }
 }
+.choice { display: flex; flex-direction: column; gap: .5rem; }
+.choice label { display: flex; gap: .6rem; align-items: flex-start; padding: .75rem; border: 2px solid var(--border); border-radius: 10px; cursor: pointer; }
+.choice label.active { border-color: #2d7be5; background: #f3f8ff; }
+.choice input { margin-top: .25rem; }
+.choice small { display: block; color: var(--muted); margin-top: .2rem; font-size: .85rem; }

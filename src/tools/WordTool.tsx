@@ -10,6 +10,7 @@ export function WordTool() {
   const [result, setResult] = useState<{ blob: Blob; name: string } | null>(null);
   const [scannedAsImages, setScannedAsImages] = useState(true);
   const [pageBreaks, setPageBreaks] = useState(true);
+  const [mode, setMode] = useState<'layout' | 'flow'>('layout');
 
   const convert = async () => {
     if (!file) return;
@@ -19,13 +20,12 @@ export function WordTool() {
     setProgress({ done: 0, total: 0 });
     try {
       // Chargé à la demande : la librairie Word n'alourdit pas les autres outils
-      const { pdfToDocx } = await import('../lib/toWord');
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const blob = await pdfToDocx(bytes, {
-        scannedAsImages,
-        pageBreaks,
-        onProgress: (done, total) => setProgress({ done, total }),
-      });
+      const onProgress = (done: number, total: number) => setProgress({ done, total });
+      const blob =
+        mode === 'layout'
+          ? await (await import('../lib/toWordLayout')).pdfToDocxLayout(bytes, { onProgress })
+          : await (await import('../lib/toWord')).pdfToDocx(bytes, { scannedAsImages, pageBreaks, onProgress });
       const name = `${baseName(file.name)}.docx`;
       setResult({ blob, name });
       downloadBlob(blob, name);
@@ -44,7 +44,7 @@ export function WordTool() {
   return (
     <section className="tool">
       <h1>PDF en Word</h1>
-      <p className="lead">Convertissez un PDF en document Word (.docx) modifiable : texte, titres, gras et italique sont conservés.</p>
+      <p className="lead">Convertissez un PDF en document Word (.docx) modifiable, avec la même mise en page.</p>
 
       {!file ? (
         <Dropzone
@@ -67,6 +67,24 @@ export function WordTool() {
             </button>
           </div>
 
+          <div className="choice" role="radiogroup" aria-label="Type de conversion">
+            <label className={mode === 'layout' ? 'active' : ''}>
+              <input type="radio" name="mode" checked={mode === 'layout'} onChange={() => setMode('layout')} />
+              <span>
+                <strong>Mise en page identique</strong> (recommandé)
+                <small>Chaque page de Word ressemble exactement au PDF : couleurs, images, tableaux et position du texte. Le texte reste modifiable.</small>
+              </span>
+            </label>
+            <label className={mode === 'flow' ? 'active' : ''}>
+              <input type="radio" name="mode" checked={mode === 'flow'} onChange={() => setMode('flow')} />
+              <span>
+                <strong>Texte continu</strong>
+                <small>Paragraphes et titres qui se réorganisent quand vous écrivez, mais sans la mise en page d'origine.</small>
+              </span>
+            </label>
+          </div>
+
+          {mode === 'flow' && (<>
           <label className="check">
             <input type="checkbox" checked={pageBreaks} onChange={(e) => setPageBreaks(e.target.checked)} />
             Garder un saut de page entre chaque page du PDF
@@ -75,6 +93,7 @@ export function WordTool() {
             <input type="checkbox" checked={scannedAsImages} onChange={(e) => setScannedAsImages(e.target.checked)} />
             Insérer les pages scannées (sans texte) comme images
           </label>
+          </>)}
 
           {busy && progress && (
             <div className="progress">
@@ -103,10 +122,10 @@ export function WordTool() {
       <details className="note">
         <summary>Bon à savoir</summary>
         <p>
-          La mise en page est reconstruite à partir du texte du PDF : les paragraphes, titres, gras et italique sont
-          retrouvés, mais les tableaux complexes, les colonnes multiples et les images insérées dans le texte peuvent
-          demander quelques retouches. Les PDF scannés (photos de pages) sont insérés comme images, sans reconnaissance
-          de texte.
+          En mode « Mise en page identique », les formes, couleurs et images de chaque page sont placées en fond de page,
+          et chaque ligne de texte est posée par-dessus à sa position exacte, dans sa police et sa couleur. Le texte se
+          modifie ligne par ligne. Si une police du PDF n'est pas installée sur votre ordinateur, Word la remplace par une
+          police proche. Les PDF scannés (photos de pages) restent des images, sans reconnaissance de texte.
         </p>
       </details>
     </section>
