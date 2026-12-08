@@ -49,13 +49,15 @@ export const isDesktopApp = () => '__TAURI_INTERNALS__' in window;
 
 /** Application de bureau : boîte « Enregistrer sous » de Windows puis écriture du fichier. */
 async function saveInDesktopApp(blob: Blob, filename: string) {
-  const [{ save }, { invoke }] = await Promise.all([import('@tauri-apps/plugin-dialog'), import('@tauri-apps/api/core')]);
+  const { invoke } = await import('@tauri-apps/api/core');
   const ext = filename.split('.').pop() ?? '';
   const names: Record<string, string> = { pdf: tr('Document PDF', 'PDF document'), docx: tr('Document Word', 'Word document'), zip: tr('Archive ZIP', 'ZIP archive') };
-  const path = await save({ defaultPath: filename, filters: [{ name: names[ext] ?? ext.toUpperCase(), extensions: [ext] }] });
-  if (!path) return; // annulé
   const bytes = new Uint8Array(await blob.arrayBuffer());
-  await invoke('save_file', bytes, { headers: { path: encodeURIComponent(path) } });
+  // L'application ouvre elle-même « Enregistrer sous » et écrit le fichier à l'endroit choisi
+  const path = await invoke<string | null>('save_file', bytes, {
+    headers: { name: encodeURIComponent(filename), label: encodeURIComponent(names[ext] ?? ext.toUpperCase()) },
+  });
+  if (!path) return; // annulé
   // Prévient l'interface pour afficher « Fichier enregistré » avec Ouvrir / Afficher dans le dossier
   window.dispatchEvent(new CustomEvent<SavedFile>('file-saved', { detail: { path, name: path.split(/[\\/]/).pop() ?? filename } }));
 }

@@ -3,29 +3,61 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::State;
+use tauri_plugin_dialog::DialogExt;
 
 /// Fichiers enregistrés pendant cette session : seuls ceux-là peuvent être
 /// ouverts ou montrés dans l'explorateur depuis l'interface.
 #[derive(Default)]
 struct SavedFiles(Mutex<HashSet<PathBuf>>);
 
-/// Écrit un fichier choisi par l'utilisateur dans la boîte « Enregistrer sous ».
-/// Le contenu arrive brut (octets) et le chemin dans l'en-tête `path`
-/// (encodé en URI pour les accents).
+/// Demande où enregistrer (boîte « Enregistrer sous » de Windows) puis écrit
+/// le fichier. Le chemin est choisi ici, côté application, jamais par
+/// l'interface : elle ne peut donc pas écrire où elle veut sur le disque.
+/// Le contenu arrive brut (octets) ; le nom proposé et le libellé du type de
+/// fichier arrivent dans les en-têtes `name` et `label` (encodés en URI).
 #[tauri::command]
-fn save_file(request: Request<'_>, saved: State<'_, SavedFiles>) -> Result<(), String> {
+async fn save_file(
+    app: tauri::AppHandle,
+    request: Request<'_>,
+    saved: State<'_, SavedFiles>,
+) -> Result<Option<String>, String> {
     let InvokeBody::Raw(data) = request.body() else {
         return Err("contenu manquant".into());
     };
-    let raw = request
-        .headers()
-        .get("path")
-        .and_then(|v| v.to_str().ok())
-        .ok_or("chemin manquant")?;
-    let path = percent_decode(raw);
-    std::fs::write(&path, data).map_err(|e| format!("impossible d'écrire {path} : {e}"))?;
-    saved.0.lock().unwrap().insert(PathBuf::from(path));
-    Ok(())
+    let header = |key: &str| {
+        request
+            .headers()
+            .get(key)
+            .and_then(|v| v.to_str().ok())
+            .map(percent_decode)
+            .unwrap_or_default()
+    };
+    // Seulement un nom de fichier, sans dossier ni caractère interdit
+    let name: String = header("name")
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or_default()
+        .chars()
+        .filter(|c| !c.is_control() && !matches!(c, ':' | '*' | '?' | '"' | '<' | '>' | '|'))
+        .collect();
+    let name = if name.trim_matches('.').is_empty() { "document".to_string() } else { name };
+    let ext = name.rsplit_once('.').map(|(_, e)| e.to_lowercase()).unwrap_or_default();
+    let label = header("label");
+
+    let mut dialog = app.dialog().file().set_file_name(&name);
+    if !ext.is_empty() && ext.chars().all(|c| c.is_ascii_alphanumeric()) {
+        let label = if label.is_empty() { ext.to_uppercase() } else { label };
+        dialog = dialog.add_filter(label, &[ext.as_str()]);
+    }
+    let Some(choice) = dialog.blocking_save_file() else {
+        return Ok(None); // annulé
+    };
+    let path = choice.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(&path, data)
+        .map_err(|e| format!("impossible d'écrire {} : {e}", path.display()))?;
+    let shown = path.to_string_lossy().into_owned();
+    saved.0.lock().unwrap().insert(path);
+    Ok(Some(shown))
 }
 
 fn check_saved(path: &str, saved: &State<'_, SavedFiles>) -> Result<PathBuf, String> {

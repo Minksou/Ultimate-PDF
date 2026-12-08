@@ -62,6 +62,39 @@ function cleanFontName(raw: string): string {
   return name.trim();
 }
 
+/*
+ * Polices courantes des PDF (souvent intégrées sous un autre nom) → police
+ * équivalente présente sur Windows. Sinon Word remplace par une police
+ * quelconque et la mise en page change.
+ */
+const FONT_MAP: [RegExp, string][] = [
+  [/^(times|nimbus ?rom|nimbusroman|tex ?gyre ?termes|liberation ?serif|cm(r|ti|bx|sl|csc|u)\d|lm ?roman|sfrm|sfti|sfbx|cmmi|stix|georgia)/i, 'Times New Roman'],
+  [/^(helvetica|arial|nimbus ?san|nimbussans|tex ?gyre ?heros|liberation ?sans|cmss|lm ?sans|sfss|dejavu ?sans|verdana)/i, 'Arial'],
+  [/^(courier|nimbus ?mon|nimbusmono|cmtt|sftt|lm ?mono|liberation ?mono|dejavu ?sans ?mono|consolas)/i, 'Courier New'],
+  [/^(cmsy|cmex|msam|msbm|symbol|standard ?symbols)/i, 'Cambria Math'],
+  [/^(calibri|carlito)/i, 'Calibri'],
+  [/^(cambria|caladea)/i, 'Cambria'],
+];
+
+const GENERIC: Record<string, string> = { serif: 'Times New Roman', monospace: 'Courier New', 'sans-serif': 'Arial' };
+
+/** Vrai si la police est installée sur l'ordinateur (test de largeur de texte). */
+const installedCache = new Map<string, boolean>();
+function isInstalled(family: string): boolean {
+  if (installedCache.has(family)) return installedCache.get(family)!;
+  const ctx = document.createElement('canvas').getContext('2d')!;
+  const sample = 'mmmmmmmmmmlliWW@#0123';
+  let found = false;
+  for (const generic of ['monospace', 'serif']) {
+    ctx.font = `72px ${generic}`;
+    const base = ctx.measureText(sample).width;
+    ctx.font = `72px "${family}", ${generic}`;
+    if (Math.abs(ctx.measureText(sample).width - base) > 0.5) found = true;
+  }
+  installedCache.set(family, found);
+  return found;
+}
+
 export interface FontInfo {
   family: string;
   bold: boolean;
@@ -72,26 +105,37 @@ export function fontInfo(page: Awaited<ReturnType<PdfDoc['getPage']>>, fontId: s
   let raw = '';
   let bold = false;
   let italic = false;
+  let generic = fallbackFamily;
   try {
     if (page.commonObjs.has(fontId)) {
-      const f = page.commonObjs.get(fontId) as { name?: string; bold?: boolean; italic?: boolean; black?: boolean };
+      const f = page.commonObjs.get(fontId) as {
+        name?: string;
+        bold?: boolean;
+        italic?: boolean;
+        black?: boolean;
+        isSerifFont?: boolean;
+        isMonospace?: boolean;
+        fallbackName?: string;
+      };
       raw = f?.name ?? '';
       bold = !!(f?.bold || f?.black);
       italic = !!f?.italic;
+      generic = f?.isMonospace ? 'monospace' : f?.isSerifFont ? 'serif' : (f?.fallbackName ?? generic);
     }
   } catch {
     /* police non chargée : on se rabat sur la famille générique */
   }
-  if (/bold|black|heavy|semibold|demi/i.test(raw)) bold = true;
-  if (/italic|oblique/i.test(raw)) italic = true;
+  const style = raw.replace(/^[A-Z]{6}\+/, '').split(/[-,]/).slice(1).join('-') || raw;
+  // « Bold », « Black », « Semibold », « Demi », et « Medi » (Nimbus, ex. NimbusRomNo9L-Medi)
+  if (/bold|black|heavy|semibold|demi|medi(?!um)|\bbd\b|cmbx/i.test(style) || /cmbx|bold/i.test(raw)) bold = true;
+  if (/ital|obli|slant|cmti|cmsl/i.test(style) || /cmti|cmsl|italic/i.test(raw)) italic = true;
+
   let family = raw ? cleanFontName(raw) : '';
-  if (!family || /^(g_)?d\d|^f\d+$|^T\d/i.test(family)) {
-    family =
-      fallbackFamily === 'serif'
-        ? 'Times New Roman'
-        : fallbackFamily === 'monospace'
-          ? 'Courier New'
-          : 'Arial';
+  const mapped = FONT_MAP.find(([re]) => re.test(family.replace(/\s+/g, ' ')))?.[1];
+  if (mapped) family = mapped;
+  else if (!family || /^(g_)?d\d|^f\d+$|^T\d/i.test(family) || !isInstalled(family)) {
+    // Police inconnue de l'ordinateur : police Windows de même style
+    family = GENERIC[generic ?? ''] ?? 'Arial';
   }
   return { family, bold, italic };
 }
